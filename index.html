@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZARA — İşte Benim Stilim | 2.5D İzometrik Flagship</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,600;6..96,700&family=Montserrat:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TEK SATIR, İNCE VE ŞEFFAF ZARA ÜST BAR -->
+    <header class="topbar">
+      <!-- Sol: ZARA Logosu, Stilist/Rol & Şampanya Altını Seviye İbresi -->
+      <div class="topbar-left">
+        <span class="zara-logo" aria-label="ZARA">ZARA</span>
+        <span class="topbar-sep"></span>
+        <button type="button" class="stylist-pill" id="openCustomizerBtn" title="Personel Profilini ve Rolü Düzenle">
+          <span class="stylist-dot"></span>
+          <span id="topbarStylistName">Selin</span>
+          <span class="stylist-role-tag" id="topbarRoleTag">Reyon</span>
+        </button>
+        <div class="level-widget" id="levelWidget" tabindex="0" aria-label="Seviye İlerleme İbresi">
+          <div class="level-top-row">
+            <span class="level-title" id="hudLevelTitle">Seviye 1 • Stajyer Stilist</span>
+            <span class="level-count" id="hudLevelCount">0 / 300 P</span>
+          </div>
+          <div class="level-gauge-track" aria-hidden="true">
+            <span class="gauge-tick" style="left: 25%"></span>
+            <span class="gauge-tick" style="left: 50%"></span>
+            <span class="gauge-tick" style="left: 75%"></span>
+            <div class="level-bar-fill" id="hudLevelFill" style="width: 0%"></div>
+            <div class="level-gauge-needle" id="hudLevelNeedle" style="left: 0%"></div>
+          </div>
+          <div class="level-sub-row">
+            <span class="level-remaining" id="hudLevelRemaining">Seviye 2'ye 300 P kaldı</span>
+          </div>
+          <div class="level-tooltip" id="hudLevelTooltip" role="tooltip">
+            <div class="level-tooltip-head">SEVİYE HEDEFLERİ (HER SEVİYE 0'DAN)</div>
+            <div class="level-tooltip-list" id="hudLevelTooltipList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orta: Tek Satırlık Net Hedef & Kat/Bölüm Bilgisi -->
+      <div class="objective-pill" id="objectivePill">
+        <span class="objective-dot" id="objectiveDot"></span>
+        <div class="objective-text" id="objectiveText">Hedef: Personel rolünüzü ve profilinizi seçin</div>
+      </div>
+
+      <!-- Sağ: Puan, Ciro (₺), Rehber Broşür & Minimal Kontroller -->
+      <div class="topbar-right">
+        <div class="hud-stat">
+          <span class="hud-label">PUAN</span>
+          <span class="hud-val" id="hudScore">0</span>
+        </div>
+        <span class="topbar-sep"></span>
+        <div class="hud-stat">
+          <span class="hud-label">CİRO</span>
+          <span class="hud-val gold" id="hudRevenue">0 ₺</span>
+        </div>
+        <div class="mini-actions">
+          <button type="button" class="brochure-btn" id="brochureBtn" title="Müşteri İlişkileri Broşürü (Zara CX)">
+            <span>📖 Broşür</span>
+          </button>
+          <button type="button" class="ghost-btn hidden" id="finishShiftBtn" title="Vardiya Raporunu Gör">
+            <span>★</span>
+          </button>
+          <button type="button" class="ghost-btn is-muted" id="soundToggleBtn" title="Arka Fon Müziğini Aç / Duraklat" aria-label="Arka Fon Müziği Aç Kapat" aria-pressed="false">
+            <span id="soundIcon">🔇</span>
+          </button>
+          <button type="button" class="ghost-btn" id="restartQuickBtn" title="Oyunu Yeniden Başlat" aria-label="Yenile">
+            <span>↺</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAM ODAKLI 2.5D İZOMETRİK THREE.JS ZARA FLAGSHIP SAHNESİ -->
+    <main class="stage-container">
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="gameCanvas" width="1120" height="680"></canvas>
+
+        <!-- 2.5D Kat Geçiş Perdesi -->
+        <div class="floor-transition-overlay" id="floorTransitionOverlay" aria-hidden="true">
+          <div class="floor-transition-card">
+            <span class="ft-kicker">ZARA FLAGSHIP</span>
+            <strong class="ft-title" id="floorTransitionTitle">ÜST KAT • KADIN BASIC &amp; TRF</strong>
+          </div>
+        </div>
+
+        <!-- Zarif Toast Bildirim Alanı -->
+        <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+        <!-- Sol Üst: Kat & Bölüm Göstergesi, Depar Enerji Çubuğu & Espresso Rozeti -->
+        <div class="stage-top-left">
+          <div class="stage-meta-badge">
+            <span class="floor-pill" id="metaFloorBadge">ALT KAT</span>
+            <span class="meta-sep">•</span>
+            <span id="metaZoneText">Erkek Bölümü</span>
+            <span class="meta-sep">•</span>
+            <span id="metaSalesText">İşlem 0</span>
+          </div>
+          <div class="sprint-badge" id="sprintBadge" title="Shift tuşuna basılı tutarak depar at">
+            <span class="sprint-label">DEPAR <kbd>SHIFT</kbd></span>
+            <div class="sprint-track">
+              <div class="sprint-fill" id="sprintEnergyFill" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="espresso-badge hidden" id="espressoBadge">
+            <span>☕ ESPRESSO HIZ</span>
+            <strong id="espressoTimerText">10s</strong>
+          </div>
+          <div class="combo-badge hidden" id="comboBadge" title="Hatasız art arda işlem serisi">
+            <span class="combo-star">✦</span>
+            <strong id="comboBadgeText">x2 SERİ</strong>
+          </div>
+        </div>
+
+        <!-- Sağ Üst: Açılıp Kapanabilen Sade Mini Sıralama (Haftanın Stilisti) -->
+        <div class="stage-top-right">
+          <div class="leaderboard-badge" id="leaderboardBadge" title="Haftanın Stilisti — Canlı Sıralama">
+            <button type="button" class="lb-toggle-btn" id="leaderboardToggleBtn" aria-expanded="true">
+              <span class="lb-kicker">★ HAFTANIN STİLİSTİ</span>
+              <span class="lb-chevron" id="leaderboardChevron">▾</span>
+            </button>
+            <div class="lb-list" id="leaderboardRow"></div>
+          </div>
+        </div>
+
+        <!-- Sağ Alt: İki Katlı Mimari Mini Harita -->
+        <canvas id="minimapCanvas" class="minimap-canvas" width="212" height="156" aria-label="Mağaza Mini Haritası"></canvas>
+
+        <!-- Sol Alt: Yalnızca Yaklaşıldığında Beliren Minimal Etkileşim Hapı -->
+        <button type="button" class="floating-action-pill hidden" id="floatingActionBtn">
+          <span class="key-pill">SPACE</span>
+          <span id="floatingActionText">Etkileşim</span>
+        </button>
+
+        <!-- Alt Orta: Reyon / Ürün Mini Etkileşim Kartı (Ürünü Al / Reyonu Düzenle) -->
+        <div class="rack-action-card hidden" id="rackActionMenu" role="dialog" aria-label="Reyon İşlem Menüsü">
+          <button type="button" class="rack-action-close" id="rackActionCloseBtn" title="Kapat (ESC)">✕</button>
+          <div class="rack-action-head">
+            <div class="rack-action-meta">
+              <span class="rack-action-section" id="rackActionSection">MEN • REYON</span>
+              <span class="rack-action-state" id="rackActionState">DÜZENLİ</span>
+            </div>
+            <div class="rack-action-title-row">
+              <strong class="rack-action-name" id="rackActionName">Keten Gömlek</strong>
+              <span class="rack-action-price" id="rackActionPrice">1.490 ₺</span>
+            </div>
+          </div>
+          <div class="rack-action-buttons">
+            <button type="button" class="rack-btn-take" id="rackTakeBtn">
+              <span class="rack-key">1</span>
+              <span>Ürünü Al</span>
+            </button>
+            <button type="button" class="rack-btn-tidy" id="rackTidyBtn">
+              <span class="rack-key">2</span>
+              <span id="rackTidyBtnLabel">Reyonu Düzenle</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1) ZARA PERSONEL HAZIRLIK / KARAKTER & ROL SEÇİMİ KARTI -->
+        <div class="overlay-screen active" id="customizerOverlay">
+          <div class="overlay-hero-bg" id="startHeroBg"></div>
+          <div class="overlay-card customizer-card">
+            <button type="button" class="modal-close-btn hidden" id="closeCustomizerBtn" title="Oyuna Dön">✕</button>
+
+            <div class="customizer-brand">
+              <span class="editorial-kicker">İŞTE BENİM STİLİM • 2.5D FLAGSHIP PERSONEL HAZIRLIK</span>
+              <h1 class="editorial-logo">ZARA</h1>
+              <p class="customizer-tagline">
+                2 katlı Zara Flagship mağazasında stil danışmanı veya kasiyer olarak kombin hazırla, kasayı yönet ve seviye atla.
+              </p>
+            </div>
+
+            <div class="customizer-layout">
+              <div class="preview-box">
+                <canvas id="characterPreviewCanvas" width="180" height="200"></canvas>
+                <div class="preview-nameplate" id="previewNameplate">SELİN</div>
+                <div class="preview-roleplate" id="previewRoleplate">REYON ÇALIŞANI</div>
+              </div>
+
+              <div class="customizer-fields">
+                <div class="field-group">
+                  <label class="field-label" for="stylistTagInput">STİLİST / PERSONEL ADI</label>
+                  <input
+                    type="text"
+                    id="stylistTagInput"
+                    name="stylist_tag"
+                    class="stylist-input"
+                    maxlength="16"
+                    placeholder="Örn: Selin, Eren..."
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    aria-autocomplete="none"
+                    data-lpignore="true"
+                    data-form-type="other"
+                    readonly
+                    onfocus="this.removeAttribute('readonly');"
+                    onblur="this.setAttribute('readonly', 'readonly');"
+                  />
+                </div>
+
+                <!-- ROL SEÇİMİ: REYON ÇALIŞANI vs KASİYER -->
+                <div class="field-group">
+                  <span class="field-label">GÖREV / ROL SEÇİMİ</span>
+                  <div class="role-row" data-opt="role">
+                    <button type="button" class="role-card-btn selected" data-val="floor">
+                      <strong>Reyon Çalışanı</strong>
+                      <span>Müşteri karşıla, kombin bul, kabine yönlendir &amp; reyon topla</span>
+                    </button>
+                    <button type="button" class="role-card-btn" data-val="cashier">
+                      <strong>Kasiyer</strong>
+                      <span>Seçtiğin bölümün kasasını tek başına yönet (POS &amp; İade)</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- BÖLÜM SEÇİMİ (ALT KAT / ÜST KAT) -->
+                <div class="field-group">
+                  <span class="field-label">BÖLÜM SEÇİMİ</span>
+                  <div class="section-grid" data-opt="section">
+                    <button type="button" class="section-card-btn selected" data-val="men">
+                      <strong>Erkek Bölümü</strong>
+                      <span>Alt Kat • MEN</span>
+                    </button>
+                    <button type="button" class="section-card-btn" data-val="kids">
+                      <strong>Çocuk Bölümü</strong>
+                      <span>Alt Kat • KIDS</span>
+                    </button>
+                    <button type="button" class="section-card-btn" data-val="womenBasic">
+                      <strong>Kadın Basic</strong>
+                      <span>Üst Kat • Klasik</span>
+                    </button>
+                    <button type="button" class="section-card-btn" data-val="womenTrf">
+                      <strong>Kadın TRF</strong>
+                      <span>Üst Kat • Parti &amp; İade/Değişim</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">KARAKTER</span>
+                  <div class="seg-row" data-opt="gender">
+                    <button type="button" class="seg-btn selected" data-val="female">Kadın</button>
+                    <button type="button" class="seg-btn" data-val="male">Erkek</button>
+                  </div>
+                </div>
+
+                <div class="field-row-two">
+                  <div class="field-group">
+                    <span class="field-label">SAÇ RENGİ</span>
+                    <div class="dot-row" data-opt="hair">
+                      <button type="button" class="dot-btn selected" data-val="black" title="Siyah" style="--dot:#1c1715"></button>
+                      <button type="button" class="dot-btn" data-val="brown" title="Kahverengi" style="--dot:#633d22"></button>
+                      <button type="button" class="dot-btn" data-val="blonde" title="Sarı" style="--dot:#dab561"></button>
+                      <button type="button" class="dot-btn" data-val="red" title="Kızıl" style="--dot:#a33b24"></button>
+                    </div>
+                  </div>
+
+                  <div class="field-group">
+                    <span class="field-label">TEN RENGİ</span>
+                    <div class="dot-row" data-opt="skin">
+                      <button type="button" class="dot-btn selected" data-val="fair" title="Açık" style="--dot:#f6d9c3"></button>
+                      <button type="button" class="dot-btn" data-val="light" title="Buğday" style="--dot:#e7bd9a"></button>
+                      <button type="button" class="dot-btn" data-val="tan" title="Esmer" style="--dot:#c5916b"></button>
+                      <button type="button" class="dot-btn" data-val="deep" title="Bronz" style="--dot:#8c5a3b"></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">ZARA KURUMSAL ÜNİFORMA</span>
+                  <div class="seg-row three" data-opt="uniform" id="uniformOptionsRow">
+                    <button type="button" class="seg-btn selected" data-val="classicBlack">Mat Siyah Takım</button>
+                    <button type="button" class="seg-btn" data-val="beigeBlazer">Bej Kruvaze</button>
+                    <button type="button" class="seg-btn" data-val="blackTurtleneck">Lacivert Boğazlı</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="primary-cta" id="customizerConfirmBtn">
+              MAĞAZAYA GİR &amp; BAŞLA
+            </button>
+            <div class="minimal-hint" id="startControlsHint">
+              WASD / Yön Tuşları ile yürü &nbsp;•&nbsp; Shift ile depar at &nbsp;•&nbsp; Space ile etkileşim &amp; Yürüyen Merdivenle Kat Değiştir
+            </div>
+          </div>
+        </div>
+
+        <!-- 2) LÜKS ŞAMPANYA ALTINI "SEVİYE ATLADINIZ!" KUTLAMA KARTI -->
+        <div class="overlay-screen" id="levelUpOverlay">
+          <div class="overlay-card levelup-card">
+            <div class="levelup-frame">
+              <div class="levelup-badge" id="levelUpBadge">SEVİYE 2</div>
+              <h2 class="levelup-title">SEVİYE ATLADINIZ!</h2>
+              <div class="levelup-subtitle" id="levelUpRankTitle">Stil Danışmanı</div>
+
+              <div class="levelup-leader-box hidden" id="levelUpLeaderBox">
+                <div class="leader-box-title" id="levelUpLeaderTitle">★ GÜNÜN EN İYİ STİLİSTİ</div>
+                <div class="leader-box-detail" id="levelUpLeaderDetail"></div>
+                <div class="leader-box-scores" id="levelUpLeaderScores"></div>
+              </div>
+
+              <ul class="unlock-list" id="levelUpUnlocks"></ul>
+
+              <button type="button" class="gold-cta" id="levelUpContinueBtn">
+                DEVAM ET
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3) HIZLI ZARA POS / ÖDEME & HEDİYE PAKETİ PENCERESİ -->
+        <div class="overlay-screen" id="posOverlay">
+          <div class="overlay-card pos-card">
+            <button type="button" class="modal-close-btn" id="closePosBtn" title="Kapat">✕</button>
+
+            <div class="pos-header">
+              <span class="editorial-kicker" id="posKicker">ZARA KASA • HIZLI POS</span>
+              <h2 class="pos-title" id="posCustomerTitle">Müşteri Fişi</h2>
+            </div>
+
+            <div class="receipt-paper">
+              <div class="receipt-brand">Z A R A</div>
+              <div class="pos-items-list" id="posItemsList"></div>
+
+              <div class="barcode-strip" id="barcodeBox" title="Barkodu okutmak için tıklayın">
+                <div class="barcode-laser" id="barcodeLaser"></div>
+                <div class="barcode-lines" aria-hidden="true"></div>
+                <div class="barcode-code" id="barcodeCodeText">8 690101 001890</div>
+              </div>
+
+              <div class="vip-multiplier-banner hidden" id="posVipBanner">
+                👑 VIP MÜŞTERİ • 2× CİRO &amp; EKSTRA PUAN
+              </div>
+
+              <div class="gift-wrap-banner hidden" id="giftWrapStatus">
+                🎀 Özel Zara Hediye Paketi Bağlandı (+10 Bahşiş Puanı)
+              </div>
+
+              <div class="receipt-total-row">
+                <span>TOPLAM</span>
+                <strong id="posTotalAmount">0 ₺</strong>
+              </div>
+              <div class="receipt-stylist-line" id="receiptStylistLine">Stilistiniz: Selin</div>
+            </div>
+
+            <!-- Kasiyer Ödeme Yöntemi Diyaloğu (Nakit mi, Kart mı?) -->
+            <div class="pos-dialogue-box hidden" id="posDialogueBox" aria-live="polite">
+              <div class="pos-dialogue-q">Siz: “Ödemeyi nakit mi, kartla mı yapmak istersiniz?”</div>
+              <div class="pos-dialogue-a">
+                <span class="pos-dialogue-who" id="posDialogueWho">Müşteri:</span>
+                <strong class="pos-dialogue-reply" id="posDialogueReply">“Nakit ödeyeceğim.”</strong>
+              </div>
+            </div>
+
+            <div class="pos-processing-banner hidden" id="posProcessingBanner" aria-live="polite">
+              ✓ POS işlemi onaylanıyor...
+            </div>
+
+            <div class="pos-actions">
+              <button type="button" class="primary-cta" id="posScanBtn">
+                BARKOD OKUT [SPACE]
+              </button>
+              <button type="button" class="ribbon-cta hidden" id="posGiftWrapBtn">
+                🎀 HEDİYE PAKETİ YAP (KURDELE BAĞLA) [SPACE]
+              </button>
+              <button type="button" class="gold-cta hidden" id="posAskPaymentBtn">
+                💬 NAKİT Mİ, KART MI? [SPACE]
+              </button>
+              <div class="pos-pay-buttons hidden" id="posPayButtons">
+                <button type="button" class="pos-pay-btn is-cash" id="posPayCashBtn">
+                  <span class="pos-pay-key">1</span>
+                  <span>💵 Nakit Ödeme Al</span>
+                </button>
+                <button type="button" class="pos-pay-btn is-card" id="posPayCardBtn">
+                  <span class="pos-pay-key">2</span>
+                  <span>💳 Kart / POS İle Çek</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4) KADIN TRF ÖZEL İADE & DEĞİŞİM KASASI PENCERESİ -->
+        <div class="overlay-screen" id="returnOverlay">
+          <div class="overlay-card pos-card return-card">
+            <button type="button" class="modal-close-btn" id="closeReturnBtn" title="Kapat">✕</button>
+
+            <div class="pos-header">
+              <span class="editorial-kicker">ÜST KAT • KADIN TRF İADE &amp; DEĞİŞİM KASASI</span>
+              <h2 class="pos-title" id="returnCustomerTitle">İade / Değişim Talebi</h2>
+            </div>
+
+            <div class="receipt-paper return-receipt">
+              <div class="receipt-brand">Z A R A &nbsp; T R F</div>
+              <div class="return-type-pill" id="returnTypePill">⇄ BEDEN DEĞİŞİMİ</div>
+              <div class="return-detail-row">
+                <span>ÜRÜN</span>
+                <strong id="returnItemName">—</strong>
+              </div>
+              <div class="return-detail-row">
+                <span>FİŞ NO</span>
+                <strong id="returnReceiptCode">#TRF-11767</strong>
+              </div>
+              <div class="return-detail-row">
+                <span>MÜŞTERİ NOTU</span>
+                <strong id="returnReasonText">S bedenden M bedene değişim</strong>
+              </div>
+              <div class="receipt-total-row">
+                <span>TUTAR</span>
+                <strong id="returnAmountText">0 ₺</strong>
+              </div>
+              <div class="return-cx-note">✦ Zara CX: Gülümse, samimi ol ve sadece teşekkür et.</div>
+            </div>
+
+            <div class="pos-actions">
+              <button type="button" class="gold-cta" id="returnApproveBtn">
+                ✓ İADE / DEĞİŞİMİ ONAYLA [SPACE]
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5) ZARA 11767 CX MÜŞTERİ İLİŞKİLERİ REHBER / BROŞÜR MODALI -->
+        <div class="overlay-screen" id="brochureOverlay">
+          <div class="overlay-card brochure-card">
+            <button type="button" class="modal-close-btn" id="closeBrochureBtn" title="Kapat">✕</button>
+            <div class="pos-header">
+              <span class="editorial-kicker">ZARA 11767 CX • PERSONEL EĞİTİM PANOSU</span>
+              <h2 class="pos-title">Müşteri İlişkileri Rehberi</h2>
+            </div>
+            <div class="brochure-body">
+              <div class="brochure-image-wrap">
+                <img id="brochureModalImg" src="resim/kart_11.jpg" alt="Zara 11767 CX Müşteri İlişkileri Broşürü" />
+              </div>
+              <div class="brochure-rules">
+                <div class="brochure-rule-item">
+                  <span class="rule-num">01</span>
+                  <div>
+                    <strong>Selam veriyor ve gülümsüyoruz.</strong>
+                    <span>Her misafirimizi sıcak bir göz teması ve zarafetle karşılıyoruz.</span>
+                  </div>
+                </div>
+                <div class="brochure-rule-item">
+                  <span class="rule-num">02</span>
+                  <div>
+                    <strong>Sorulara samimi bir şekilde yanıt veriyoruz.</strong>
+                    <span>Beden, kombin, parfüm ve kat yönlendirmelerinde içten destek sağlıyoruz.</span>
+                  </div>
+                </div>
+                <div class="brochure-rule-item">
+                  <span class="rule-num">03</span>
+                  <div>
+                    <strong>Beklettiğimiz için özür diliyoruz.</strong>
+                    <span>Kasa ve deneme kabini yoğunluğunda misafirimizin zamanına saygı gösteriyoruz.</span>
+                  </div>
+                </div>
+                <div class="brochure-rule-item">
+                  <span class="rule-num">04</span>
+                  <div>
+                    <strong>Ve sadece TEŞEKKÜR ediyoruz.</strong>
+                    <span>Satış, iade veya değişim sonunda nazik bir teşekkürle uğurluyoruz.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="primary-cta" id="brochureDoneBtn">ANLADIM • MAĞAZAYA DÖN</button>
+          </div>
+        </div>
+
+        <!-- 6) ZARİF SONUÇ / GÜNÜN BAŞ STİLİSTİ EKRANI -->
+        <div class="overlay-screen" id="endOverlay">
+          <div class="overlay-card end-card">
+            <div class="award-pill" id="endBadge">BAŞ STİLİST ★</div>
+            <h2 class="end-title" id="endRankTitle">Tebrikler, Selin!</h2>
+            <p class="end-desc" id="endSummaryText">
+              2 katlı Zara Flagship mağazasını en üst prestij seviyesine taşıdınız.
+            </p>
+
+            <div class="end-stats">
+              <div class="end-stat">
+                <span class="hud-label">TOPLAM PUAN</span>
+                <strong id="statTotalScore">0</strong>
+              </div>
+              <div class="end-stat">
+                <span class="hud-label">GÜNLÜK CİRO</span>
+                <strong class="gold" id="statTotalRevenue">0 ₺</strong>
+              </div>
+              <div class="end-stat">
+                <span class="hud-label">SEVİYE / İŞLEM</span>
+                <strong id="statCompleted">Sv.4 • 10</strong>
+              </div>
+            </div>
+
+            <div class="end-leaderboard" id="endLeaderboard">
+              <div class="end-lb-header">GÜNÜN SATIŞ SIRALAMASI</div>
+              <div class="end-lb-list" id="endLeaderboardList"></div>
+              <div class="end-lb-bonus hidden" id="endChampionBonus"></div>
+            </div>
+
+            <div class="end-actions">
+              <button type="button" class="gold-cta" id="continuePlayBtn">MAĞAZAYA DEVAM ET</button>
+              <button type="button" class="primary-cta" id="playAgainBtn">YENİ VARDİYA BAŞLAT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
